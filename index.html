@@ -1,0 +1,957 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#08080d">
+<title>ویسکال | VoiceCall</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+
+:root{
+ --bg:#050509;
+ --panel:#111019;
+ --panel2:#201e29;
+ --text:#f4f2fa;
+ --muted:#888693;
+ --purple:#9875ff;
+ --green:#19ed9a;
+ --gold:#e9c34b;
+ --danger:#ed4779;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{
+ background:var(--bg);
+ color:var(--text);
+ font-family:'Vazirmatn',sans-serif;
+ user-select:none;
+ -webkit-tap-highlight-color:transparent;
+}
+button,input{font:inherit}
+button{color:inherit;cursor:pointer}
+.app{
+ position:relative;
+ width:100%;
+ height:100dvh;
+ overflow:hidden;
+ background:
+ radial-gradient(ellipse at 50% 40%,#100c20 0%,#07070d 48%,#020204 100%);
+}
+.stars{
+ position:absolute;inset:0;
+ pointer-events:none;overflow:hidden;
+}
+.star{
+ position:absolute;border-radius:50%;
+ background:#fff;opacity:var(--opacity);
+ animation:twinkle var(--duration) infinite alternate;
+}
+@keyframes twinkle{to{opacity:.08;transform:scale(.6)}}
+
+/* TOP BAR */
+.topbar{
+ position:absolute;top:0;left:0;right:0;height:76px;
+ background:#111114;
+ display:flex;align-items:center;
+ padding:0 18px;gap:24px;z-index:5;
+}
+.topbar button{
+ border:0;background:transparent;
+ width:36px;height:42px;font-size:27px;
+ display:grid;place-items:center;
+}
+.top-title{font-size:23px;font-weight:600;flex:1}
+.top-icon{font-size:25px!important}
+.room-status{
+ position:absolute;top:82px;right:16px;
+ font-size:11px;color:#8f8b9b;
+}
+
+/* MEMBERS */
+.members{
+ position:absolute;top:100px;left:0;right:0;
+ display:flex;flex-direction:row;
+ overflow-x:auto;gap:19px;
+ padding:0 12px 12px;
+ scrollbar-width:none;
+ transition:.3s;
+ z-index:3;
+}
+.members::-webkit-scrollbar{display:none}
+.member{
+ flex:0 0 84px;width:84px;
+ text-align:center;position:relative;
+}
+.avatar-wrap{
+ width:78px;height:78px;
+ margin:auto;position:relative;
+ display:grid;place-items:center;
+}
+.avatar{
+ width:74px;height:74px;border-radius:50%;
+ border:3px solid #25232d;
+ display:grid;place-items:center;
+ font-size:31px;font-weight:600;
+ color:white;
+ box-shadow:0 0 10px #000;
+}
+.member-name{
+ display:block;margin-top:8px;
+ font-size:13px;color:#aaa7b1;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.host-ring{
+ position:absolute;inset:-3px;border-radius:50%;
+ background:conic-gradient(red,orange,yellow,lime,cyan,blue,violet,red);
+ animation:spin 3s linear infinite;
+ padding:3px;
+}
+.host-ring::after{
+ content:"";position:absolute;inset:4px;
+ border-radius:50%;background:#050509;
+}
+.host-check{
+ position:absolute;inset:0;
+ display:grid;place-items:center;
+ z-index:2;color:#f1d45b;font-size:22px;
+}
+.hand-mark{
+ position:absolute;top:-4px;right:-5px;
+ width:31px;height:31px;border-radius:50%;
+ background:#181625;border:1px solid #55506b;
+ display:grid;place-items:center;font-size:17px;
+ z-index:3;
+}
+.admin-mark{
+ color:var(--gold);font-size:12px;
+ margin-right:3px;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* CHAT */
+.chat-area{
+ position:absolute;bottom:104px;left:15px;right:15px;
+ max-height:34%;overflow-y:auto;
+ display:flex;flex-direction:column;gap:7px;
+ scrollbar-width:none;
+}
+.message{
+ display:flex;align-items:center;gap:7px;
+ background:#17151eae;
+ border:1px solid #302b3e;
+ border-radius:13px;
+ padding:6px 10px;
+ width:fit-content;max-width:100%;
+ animation:msgIn .2s ease;
+ font-size:12px;
+}
+@keyframes msgIn{from{opacity:0;transform:translateY(8px)}}
+.message-name{
+ color:#c7a8ff;font-weight:700;
+ max-width:95px;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap;flex-shrink:0;
+}
+.message-text{overflow-wrap:anywhere}
+.message-time{font-size:9px;color:#777;flex-shrink:0}
+
+/* COMPOSER */
+.composer{
+ position:absolute;bottom:22px;left:17px;right:17px;
+ display:flex;align-items:center;gap:10px;
+ z-index:6;
+}
+.input-wrap{
+ flex:1;height:54px;border-radius:40px;
+ border:1.5px solid var(--purple);
+ box-shadow:0 0 7px #8f68ff40;
+ display:flex;align-items:center;padding:0 18px;
+ background:#111015d9;
+}
+.input-wrap input{
+ width:100%;background:transparent;
+ border:0;outline:0;color:white;
+ font-size:16px;min-width:0;
+}
+.input-wrap input::placeholder{color:#77747f}
+.send-btn,.collapse-btn{
+ width:54px;height:54px;border-radius:50%;
+ border:1px solid #393641;
+ background:#17161d;
+ display:grid;place-items:center;
+ font-size:25px;
+}
+.send-btn{color:#c4a4ff;display:none}
+.collapse-btn{font-size:28px}
+.send-btn.visible{display:grid}
+
+/* VOICE CONTROLS */
+.voice-controls{
+ position:absolute;bottom:28px;left:0;right:0;
+ display:flex;align-items:center;justify-content:space-around;
+ padding:0 32px;
+ z-index:4;
+ transition:.25s;
+}
+.control{
+ border:1px solid #35323e;
+ background:#17151e;
+ border-radius:50%;
+ width:59px;height:59px;
+ display:grid;place-items:center;
+ font-size:25px;
+ box-shadow:0 3px 14px #0008;
+}
+.control.main{
+ width:83px;height:83px;
+ border:2px solid #a477ff;
+ font-size:33px;
+ box-shadow:0 0 18px #986aff66,inset 0 0 13px #986aff22;
+ position:relative;
+}
+.control.main.live{
+ border-color:var(--green);
+ box-shadow:0 0 22px #19ed9a77;
+ animation:pulse 1.2s infinite;
+}
+.control.main.muted:after{
+ content:"";position:absolute;
+ width:43px;height:3px;background:#ff668a;
+ transform:rotate(-42deg);border-radius:5px;
+}
+@keyframes pulse{
+ 50%{transform:scale(1.055)}
+}
+.control.exit{color:#ff5985;border-color:#72304a}
+.control.hand{color:#d5c6ff}
+.control.active{background:#29213e;border-color:#a477ff}
+
+/* OVERLAYS */
+.overlay{
+ position:absolute;inset:0;
+ background:#0009;backdrop-filter:blur(8px);
+ z-index:20;display:none;
+ align-items:center;justify-content:center;
+ padding:24px 18px;
+}
+.overlay.show{display:flex}
+.settings{
+ width:100%;max-width:490px;
+ max-height:84dvh;overflow-y:auto;
+ background:#100e18;
+ border:1.5px solid #aaa7bb;
+ border-radius:37px;
+ box-shadow:0 0 22px #ddd9ff55,0 0 50px #7772ff24;
+ padding:24px 22px;
+ scrollbar-width:thin;
+ scrollbar-color:#62577a transparent;
+}
+.settings-header{
+ display:flex;align-items:center;
+ justify-content:space-between;margin-bottom:25px;
+}
+.settings-header h2{font-size:22px;margin:0}
+.close{
+ width:42px;height:42px;border-radius:50%;
+ background:#24222d;border:1px solid #464151;
+ font-size:24px;
+}
+.setting-row{
+ display:flex;align-items:center;
+ justify-content:space-between;
+ gap:12px;margin:24px 0;
+}
+.setting-info{flex:1}
+.setting-title{font-size:17px;font-weight:500}
+.setting-desc{font-size:12px;color:#85818e;margin-top:4px}
+.switch{
+ width:83px;height:39px;border-radius:30px;
+ background:#24222e;border:1px solid #45404e;
+ position:relative;flex-shrink:0;
+}
+.switch:after{
+ content:"";position:absolute;
+ width:29px;height:29px;border-radius:50%;
+ top:4px;right:4px;background:#aab8b8;
+ transition:.2s;
+}
+.switch.on{background:#125b42;border-color:#18e99a}
+.switch.on:after{right:47px;background:#1ef6a1}
+.wide-btn{
+ width:100%;padding:16px 10px;
+ border:1px solid #46414f;border-radius:20px;
+ background:#211f29;font-size:16px;
+ margin:7px 0;
+}
+.section-label{
+ color:#8d8997;font-size:13px;
+ margin:23px 0 12px;
+}
+.member-control{
+ display:flex;align-items:center;gap:10px;
+ padding:10px 0;border-bottom:1px solid #292631;
+}
+.member-control .avatar-mini{
+ width:42px;height:42px;border-radius:50%;
+ display:grid;place-items:center;font-size:19px;
+}
+.member-control .member-detail{flex:1;min-width:0}
+.member-control .member-detail div:first-child{
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.member-actions{display:flex;gap:5px}
+.small-action{
+ width:37px;height:37px;border-radius:50%;
+ border:1px solid #44404d;background:#211f29;
+}
+.small-action.remove{color:#fa5787}
+.small-action.grant{color:#f3d16a}
+.small-action.mic{color:#c3b5ff}
+.role-buttons{display:flex;gap:7px;margin-top:10px}
+.role-buttons button{
+ flex:1;padding:12px 3px;border-radius:14px;
+ background:#211f29;border:1px solid #45404d;
+ font-size:13px;
+}
+.role-buttons button.selected{
+ border-color:#a27cff;background:#29213d;
+}
+.toast{
+ position:absolute;top:85px;left:50%;
+ transform:translateX(-50%);
+ background:#25212e;border:1px solid #76638e;
+ border-radius:30px;padding:10px 18px;
+ font-size:12px;z-index:50;
+ opacity:0;pointer-events:none;transition:.25s;
+ white-space:nowrap;
+}
+.toast.show{opacity:1;top:95px}
+.hidden{display:none!important}
+.light{
+ --bg:#e9e7f0;--panel:#fff;--panel2:#eeeaf5;
+ --text:#181520;--muted:#777;
+}
+.light .app{background:radial-gradient(ellipse,#f7f3ff,#e6e2ee)}
+.light .topbar{background:#f7f5fa;color:#191620}
+.light .input-wrap{background:#fff}
+.light .settings{background:#f6f3fb;color:#171421}
+.light .wide-btn,.light .switch,.light .control{background:#e8e4ef;color:#171421}
+.light .message{background:#fff;color:#171421}
+.light .members .member-name{color:#555}
+.light .composer input{color:#171421}
+@media(max-height:650px){
+ .members{top:85px}
+ .avatar-wrap{width:63px;height:63px}
+ .avatar{width:59px;height:59px}
+ .member{flex-basis:70px;width:70px}
+ .voice-controls{bottom:15px}
+ .control.main{width:68px;height:68px}
+ .control{width:51px;height:51px}
+ .settings{max-height:78dvh}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+ <div class="stars" id="stars"></div>
+
+ <header class="topbar">
+  <button onclick="leaveRoom()" aria-label="خروج">×</button>
+  <div class="top-title">ویسکال</div>
+  <button class="top-icon" onclick="toggleChat()" aria-label="چت">▢</button>
+  <button class="top-icon" onclick="invite()" aria-label="دعوت">♧</button>
+  <button class="top-icon" onclick="openSettings()" aria-label="تنظیمات">⋮</button>
+ </header>
+
+ <div class="room-status" id="roomStatus">اتاق صوتی فعال</div>
+
+ <section class="members" id="members"></section>
+
+ <section class="chat-area" id="chatArea"></section>
+
+ <section class="voice-controls" id="voiceControls">
+  <button class="control exit" onclick="leaveRoom()" title="خروج">×</button>
+  <button class="control main muted" id="micBtn" onclick="toggleMic()" title="میکروفون">♩</button>
+  <button class="control hand" id="handBtn" onclick="raiseHand()" title="درخواست صحبت">✋</button>
+ </section>
+
+ <section class="composer" id="composer">
+  <div class="input-wrap">
+   <input id="messageInput" maxlength="500" placeholder="پیام بنویس..." autocomplete="off">
+  </div>
+  <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+  <button class="collapse-btn" id="collapseBtn" onclick="collapseChat()">⌄</button>
+ </section>
+
+ <div class="overlay" id="settingsOverlay" onclick="overlayClick(event)">
+  <div class="settings">
+   <div class="settings-header">
+    <h2>تنظیمات</h2>
+    <button class="close" onclick="closeSettings()">×</button>
+   </div>
+
+   <div id="memberSettings">
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">حذف نویز</div>
+      <div class="setting-desc">کاهش صدای محیط</div>
+     </div>
+     <button class="switch" id="noiseSwitch" onclick="toggleSwitch('noiseSwitch')"></button>
+    </div>
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">حالت روشن</div>
+      <div class="setting-desc">تغییر بین تیره و روشن</div>
+     </div>
+     <button class="switch" id="themeSwitch" onclick="toggleTheme()"></button>
+    </div>
+    <button class="wide-btn" onclick="invite()">♧ اشتراک‌گذاری لینک دعوت</button>
+   </div>
+
+   <div id="hostSettings">
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">حذف نویز</div>
+      <div class="setting-desc">کاهش صدای محیط</div>
+     </div>
+     <button class="switch" id="hostNoise" onclick="toggleSwitch('hostNoise')"></button>
+    </div>
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">حالت روشن</div>
+      <div class="setting-desc">تغییر بین تیره و روشن</div>
+     </div>
+     <button class="switch" id="hostTheme" onclick="toggleTheme()"></button>
+    </div>
+    <button class="wide-btn" onclick="invite()">♧ اشتراک‌گذاری لینک دعوت</button>
+
+    <div class="section-label">کنترل اتاق</div>
+
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">غیرفعال کردن چت</div>
+      <div class="setting-desc">اعضای عادی پیام نمی‌دهند</div>
+     </div>
+     <button class="switch" id="chatLock" onclick="toggleSwitch('chatLock')"></button>
+    </div>
+
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">بی‌صدا کردن همه</div>
+      <div class="setting-desc">فقط مدیران اجازه صحبت دارند</div>
+     </div>
+     <button class="switch" id="muteAll" onclick="muteEveryone()"></button>
+    </div>
+
+    <div class="setting-row">
+     <div class="setting-info">
+      <div class="setting-title">قفل اتاق</div>
+      <div class="setting-desc">جلوگیری از ورود اعضای جدید</div>
+     </div>
+     <button class="switch" id="roomLock" onclick="toggleSwitch('roomLock')"></button>
+    </div>
+
+    <button class="wide-btn" onclick="muteEveryone()">پایین آوردن همه دست‌ها</button>
+
+    <div class="section-label">مدیریت اعضا</div>
+    <div id="memberManagement"></div>
+
+    <div class="section-label">پیش‌نمایش نقش (فقط تست)</div>
+    <div class="role-buttons">
+     <button onclick="previewRole('member')" id="roleMember">عضو</button>
+     <button onclick="previewRole('admin')" id="roleAdmin">مدیر</button>
+     <button onclick="previewRole('host')" id="roleHost">سازنده</button>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* TELEGRAM */
+const tg = window.Telegram?.WebApp;
+if(tg){
+ tg.ready();
+ tg.expand();
+}
+
+/* LOCAL DEMO DATA */
+const currentUser={
+ id:"me",name:"من",letter:"م",
+ color:"#6650df",role:"host",
+ hand:false,muted:true
+};
+
+let users=[
+ {id:"u1",name:"علی",letter:"ع",color:"#dc695e",role:"member",hand:false,muted:true},
+ {id:"u2",name:"سارا",letter:"س",color:"#0fc99b",role:"member",hand:false,muted:true},
+ {id:"u3",name:"رضا",letter:"ر",color:"#168bdc",role:"member",hand:true,muted:true},
+ {id:"u4",name:"مریم",letter:"م",color:"#d92a91",role:"member",hand:false,muted:true},
+ {id:"u5",name:"امیر",letter:"ا",color:"#f5c85f",role:"member",hand:false,muted:true},
+ {id:"u6",name:"نیلوفر",letter:"ن",color:"#13d5ba",role:"member",hand:false,muted:true}
+];
+
+let messages=[
+ {name:"علی",text:"سلام به همه"},
+ {name:"سارا",text:"خوش اومدید"},
+ {name:"رضا",text:"صدای من رو دارید؟"},
+ {name:"مریم",text:"بله عالیه"},
+ {name:"امیر",text:"سلام دوستان"},
+ {name:"نیلوفر",text:"وقت بخیر"}
+];
+
+let micOn=false;
+let chatOpen=false;
+let isHost=true;
+let rolePreview="host";
+let chatLocked=false;
+let muteAll=false;
+let roomLocked=false;
+let mediaStream=null;
+let audioContext=null;
+let analyser=null;
+let meterFrame=null;
+let toastTimer=null;
+
+/* STARS */
+function createStars(){
+ const container=document.getElementById("stars");
+ for(let i=0;i<100;i++){
+  const star=document.createElement("i");
+  star.className="star";
+  const size=Math.random()*2.5+.7;
+  star.style.width=size+"px";
+  star.style.height=size+"px";
+  star.style.left=Math.random()*100+"%";
+  star.style.top=Math.random()*100+"%";
+  star.style.setProperty("--opacity",Math.random()*.55+.12);
+  star.style.setProperty("--duration",(2+Math.random()*5)+"s");
+  container.appendChild(star);
+ }
+}
+
+/* MEMBERS RENDER */
+function renderMembers(){
+ const area=document.getElementById("members");
+ area.innerHTML="";
+ const all=[...users,currentUser];
+
+ all.forEach(user=>{
+  const card=document.createElement("div");
+  card.className="member";
+
+  const wrap=document.createElement("div");
+  wrap.className="avatar-wrap";
+
+  if(user.role==="host"){
+   const ring=document.createElement("div");
+   ring.className="host-ring";
+   wrap.appendChild(ring);
+  }
+
+  const avatar=document.createElement("div");
+  avatar.className="avatar";
+  avatar.style.background=user.color;
+  avatar.textContent=user.letter;
+  wrap.appendChild(avatar);
+
+  if(user.role==="host"){
+   const check=document.createElement("span");
+   check.className="host-check";
+   check.textContent="✓";
+   wrap.appendChild(check);
+  }
+
+  if(user.hand){
+   const hand=document.createElement("div");
+   hand.className="hand-mark";
+   hand.textContent="✋";
+   wrap.appendChild(hand);
+  }
+
+  const name=document.createElement("span");
+  name.className="member-name";
+  name.textContent=user.name;
+
+  if(user.role==="admin"){
+   const badge=document.createElement("span");
+   badge.className="admin-mark";
+   badge.textContent="✓";
+   name.appendChild(badge);
+  }
+
+  card.append(wrap,name);
+  area.appendChild(card);
+ });
+}
+
+/* CHAT */
+function renderMessages(){
+ const area=document.getElementById("chatArea");
+ area.innerHTML="";
+ messages.slice(-6).forEach(msg=>{
+  const item=document.createElement("div");
+  item.className="message";
+
+  const name=document.createElement("span");
+  name.className="message-name";
+  name.textContent=msg.name;
+
+  const text=document.createElement("span");
+  text.className="message-text";
+  text.textContent=msg.text;
+
+  const time=document.createElement("span");
+  time.className="message-time";
+  time.textContent=msg.time||"اکنون";
+
+  item.append(name,text,time);
+  area.appendChild(item);
+ });
+ area.scrollTop=area.scrollHeight;
+}
+
+function toggleChat(){
+ chatOpen=!chatOpen;
+ updateChatLayout();
+}
+
+function updateChatLayout(){
+ const members=document.getElementById("members");
+ const controls=document.getElementById("voiceControls");
+ const composer=document.getElementById("composer");
+ const input=document.getElementById("messageInput");
+ const send=document.getElementById("sendBtn");
+ const collapse=document.getElementById("collapseBtn");
+
+ if(chatOpen){
+  members.style.opacity="0";
+  members.style.transform="translateY(-20px)";
+  members.style.pointerEvents="none";
+  controls.style.opacity="0";
+  controls.style.transform="translateY(35px)";
+  controls.style.pointerEvents="none";
+  composer.style.bottom="22px";
+  document.getElementById("chatArea").style.bottom="90px";
+  setTimeout(()=>input.focus(),100);
+ }else{
+  members.style.opacity="1";
+  members.style.transform="translateY(0)";
+  members.style.pointerEvents="auto";
+  controls.style.opacity="1";
+  controls.style.transform="translateY(0)";
+  controls.style.pointerEvents="auto";
+  document.getElementById("chatArea").style.bottom="104px";
+  input.blur();
+ }
+ updateSendButton();
+}
+
+function updateSendButton(){
+ const input=document.getElementById("messageInput");
+ const send=document.getElementById("sendBtn");
+ const collapse=document.getElementById("collapseBtn");
+ const hasText=input.value.trim().length>0;
+
+ send.classList.toggle("visible",hasText);
+ collapse.style.display=hasText?"none":"grid";
+}
+
+function collapseChat(){
+ if(document.getElementById("messageInput").value.trim()){
+  document.getElementById("messageInput").value="";
+  updateSendButton();
+  return;
+ }
+ chatOpen=false;
+ updateChatLayout();
+}
+
+function sendMessage(){
+ const input=document.getElementById("messageInput");
+ const text=input.value.trim();
+ if(!text)return;
+ if(chatLocked&&!isHost&&rolePreview!=="admin"){
+  notify("ارسال پیام در این اتاق غیرفعال است");
+  return;
+ }
+ messages.push({
+  name:currentUser.name,
+  text,
+  time:new Date().toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})
+ });
+ messages=messages.slice(-100);
+ input.value="";
+ updateSendButton();
+ renderMessages();
+}
+
+document.getElementById("messageInput").addEventListener("input",updateSendButton);
+document.getElementById("messageInput").addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendMessage();
+});
+
+/* MICROPHONE */
+async function toggleMic(){
+ const btn=document.getElementById("micBtn");
+
+ if(micOn){
+  stopMicrophone();
+  notify("میکروفون خاموش شد");
+  return;
+ }
+
+ try{
+  mediaStream=await navigator.mediaDevices.getUserMedia({
+   audio:{
+    echoCancellation:true,
+    noiseSuppression:true,
+    autoGainControl:true
+   }
+  });
+
+  audioContext=new (window.AudioContext||window.webkitAudioContext)();
+  analyser=audioContext.createAnalyser();
+  analyser.fftSize=256;
+
+  const source=audioContext.createMediaStreamSource(mediaStream);
+  source.connect(analyser);
+
+  micOn=true;
+  btn.classList.remove("muted");
+  btn.classList.add("live");
+  btn.textContent="♩";
+
+  startMeter();
+  notify("میکروفون فعال شد");
+
+ }catch(error){
+  notify("دسترسی میکروفون داده نشد");
+ }
+}
+
+function stopMicrophone(){
+ micOn=false;
+ if(mediaStream){
+  mediaStream.getTracks().forEach(track=>track.stop());
+  mediaStream=null;
+ }
+ if(audioContext){
+  audioContext.close();
+  audioContext=null;
+ }
+ if(meterFrame)cancelAnimationFrame(meterFrame);
+
+ const btn=document.getElementById("micBtn");
+ btn.classList.remove("live");
+ btn.classList.add("muted");
+ btn.textContent="♩";
+}
+
+function startMeter(){
+ const data=new Uint8Array(analyser.frequencyBinCount);
+ const btn=document.getElementById("micBtn");
+
+ function draw(){
+  if(!micOn||!analyser)return;
+  analyser.getByteFrequencyData(data);
+  const average=data.reduce((a,b)=>a+b,0)/data.length;
+  const scale=1+Math.min(average/500,.08);
+  btn.style.transform=`scale(${scale})`;
+  meterFrame=requestAnimationFrame(draw);
+ }
+ draw();
+}
+
+/* HAND */
+function raiseHand(){
+ currentUser.hand=!currentUser.hand;
+ document.getElementById("handBtn").classList.toggle("active",currentUser.hand);
+ renderMembers();
+ notify(currentUser.hand?"درخواست صحبت ثبت شد":"درخواست صحبت لغو شد");
+}
+
+/* SETTINGS */
+function openSettings(){
+ document.getElementById("settingsOverlay").classList.add("show");
+ updateSettingsVisibility();
+ renderManagement();
+}
+
+function closeSettings(){
+ document.getElementById("settingsOverlay").classList.remove("show");
+}
+
+function overlayClick(event){
+ if(event.target.id==="settingsOverlay")closeSettings();
+}
+
+function updateSettingsVisibility(){
+ document.getElementById("hostSettings").classList.toggle("hidden",!isHost);
+ document.getElementById("memberSettings").classList.toggle("hidden",isHost);
+}
+
+function toggleSwitch(id){
+ const btn=document.getElementById(id);
+ btn.classList.toggle("on");
+
+ if(id==="chatLock"){
+  chatLocked=btn.classList.contains("on");
+ }
+ if(id==="roomLock"){
+  roomLocked=btn.classList.contains("on");
+  notify(roomLocked?"اتاق قفل شد":"قفل اتاق برداشته شد");
+ }
+}
+
+function toggleTheme(){
+ document.body.classList.toggle("light");
+ const active=document.body.classList.contains("light");
+ document.getElementById("themeSwitch").classList.toggle("on",active);
+ document.getElementById("hostTheme").classList.toggle("on",active);
+}
+
+function muteEveryone(){
+ muteAll=!muteAll;
+ document.getElementById("muteAll").classList.toggle("on",muteAll);
+ users.forEach(user=>{
+  if(user.role==="member")user.muted=true;
+ });
+ renderMembers();
+ notify(muteAll?"اعضا بی‌صدا شدند":"حالت بی‌صدا لغو شد");
+}
+
+/* MEMBER MANAGEMENT */
+function renderManagement(){
+ const area=document.getElementById("memberManagement");
+ area.innerHTML="";
+
+ users.forEach(user=>{
+  const row=document.createElement("div");
+  row.className="member-control";
+
+  const avatar=document.createElement("div");
+  avatar.className="avatar-mini";
+  avatar.style.background=user.color;
+  avatar.textContent=user.letter;
+
+  const detail=document.createElement("div");
+  detail.className="member-detail";
+
+  const name=document.createElement("div");
+  name.textContent=user.name+(user.role==="admin"?" ✓":"");
+
+  const role=document.createElement("div");
+  role.className="setting-desc";
+  role.textContent=user.role==="admin"?"مدیر":"عضو";
+
+  detail.append(name,role);
+
+  const actions=document.createElement("div");
+  actions.className="member-actions";
+
+  const remove=document.createElement("button");
+  remove.className="small-action remove";
+  remove.textContent="×";
+  remove.title="حذف عضو";
+  remove.onclick=()=>removeMember(user.id);
+
+  const grant=document.createElement("button");
+  grant.className="small-action grant";
+  grant.textContent=user.role==="admin"?"✓":"♛";
+  grant.title="تغییر نقش";
+  grant.onclick=()=>toggleAdmin(user.id);
+
+  const mic=document.createElement("button");
+  mic.className="small-action mic";
+  mic.textContent="♩";
+  mic.title="کنترل میکروفون";
+  mic.onclick=()=>toggleMemberMute(user.id);
+
+  actions.append(remove,grant,mic);
+  row.append(avatar,detail,actions);
+  area.appendChild(row);
+ });
+}
+
+function toggleAdmin(id){
+ const user=users.find(u=>u.id===id);
+ if(!user)return;
+ user.role=user.role==="admin"?"member":"admin";
+ renderMembers();
+ renderManagement();
+ notify(user.role==="admin"?"عضو به مدیر تبدیل شد":"دسترسی مدیریت برداشته شد");
+}
+
+function toggleMemberMute(id){
+ const user=users.find(u=>u.id===id);
+ if(!user)return;
+ user.muted=!user.muted;
+ notify(user.muted?"میکروفون عضو بسته شد":"میکروفون عضو باز شد");
+}
+
+function removeMember(id){
+ users=users.filter(u=>u.id!==id);
+ renderMembers();
+ renderManagement();
+ notify("عضو از فهرست نمایشی حذف شد");
+}
+
+/* PREVIEW ROLES */
+function previewRole(role){
+ rolePreview=role;
+ isHost=role==="host";
+
+ document.querySelectorAll(".role-buttons button").forEach(btn=>btn.classList.remove("selected"));
+ document.getElementById("role"+role.charAt(0).toUpperCase()+role.slice(1)).classList.add("selected");
+
+ updateSettingsVisibility();
+ renderManagement();
+ notify("نقش پیش‌نمایش تغییر کرد");
+}
+
+/* INVITE */
+async function invite(){
+ const link=location.href.split("?")[0]+"?room=royal-demo";
+ try{
+  if(navigator.share){
+   await navigator.share({title:"دعوت به اتاق ویسکال",url:link});
+  }else if(navigator.clipboard){
+   await navigator.clipboard.writeText(link);
+   notify("لینک کپی شد");
+  }else{
+   notify("امکان اشتراک‌گذاری در این مرورگر وجود ندارد");
+  }
+ }catch(e){}
+}
+
+/* EXIT */
+function leaveRoom(){
+ if(!confirm("از اتاق خارج می‌شوید؟"))return;
+ stopMicrophone();
+ notify("از اتاق خارج شدید");
+ if(tg)tg.close();
+}
+
+/* TOAST */
+function notify(message){
+ const toast=document.getElementById("toast");
+ toast.textContent=message;
+ toast.classList.add("show");
+ clearTimeout(toastTimer);
+ toastTimer=setTimeout(()=>toast.classList.remove("show"),2300);
+}
+
+/* INIT */
+createStars();
+renderMembers();
+renderMessages();
+updateSendButton();
+document.getElementById("roleHost").classList.add("selected");
+</script>
+</body>
+</html>
